@@ -1,0 +1,231 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: jupiter-postgres
+    environment:
+      POSTGRES_USER: jupiter
+      POSTGRES_PASSWORD: jupiter_dev
+      POSTGRES_DB: jupiter
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jupiter"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: jupiter-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  nats:
+    image: nats:2-alpine
+    container_name: jupiter-nats
+    ports:
+      - "4222:4222"
+      - "8222:8222"
+    command: ["--jetstream", "--store_dir", "/data", "--http_port", "8222"]
+    volumes:
+      - nats_data:/data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # --- Application Services ---
+
+  gateway:
+    build:
+      context: .
+      dockerfile: services/gateway/Dockerfile
+    container_name: jupiter-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      GATEWAY_PORT: "8080"
+      AUTH_SERVICE_ADDR: "auth:9002"
+      TRADE_SERVICE_ADDR: "trade:9001"
+      NATS_URL: "nats://nats:4222"
+      RISK_ENGINE_URL: "http://risk-engine:9005"
+      CHAT_PRICING_URL: "http://chat-pricing:9006"
+      RECON_SERVICE_URL: "http://recon:9007"
+      DATABASE_URL: "postgres://jupiter:jupiter_dev@postgres:5432/jupiter?sslmode=disable"
+      JWT_SECRET: "dev-jwt-secret-change-me"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  trade:
+    build:
+      context: .
+      dockerfile: services/trade/Dockerfile
+    container_name: jupiter-trade
+    ports:
+      - "9001:9001"
+    environment:
+      JUPITER_TRADE_SERVICE_PORT: "9001"
+      JUPITER_DATABASE_URL: "postgres://jupiter:jupiter_dev@postgres:5432/jupiter?sslmode=disable"
+      JUPITER_NATS_URL: "nats://nats:4222"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    container_name: jupiter-auth
+    ports:
+      - "9002:9002"
+    environment:
+      JUPITER_AUTH_SERVICE_PORT: "9002"
+      JUPITER_DATABASE_URL: "postgres://jupiter:jupiter_dev@postgres:5432/jupiter?sslmode=disable"
+      JUPITER_JWT_SECRET: "dev-jwt-secret-change-me"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  marketdata:
+    build:
+      context: .
+      dockerfile: services/marketdata/Dockerfile
+    container_name: jupiter-marketdata
+    ports:
+      - "9003:9003"
+    environment:
+      JUPITER_MARKETDATA_PORT: "9003"
+      JUPITER_NATS_URL: "nats://nats:4222"
+      JUPITER_REDIS_URL: "redis://redis:6379"
+    depends_on:
+      nats:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  position:
+    build:
+      context: .
+      dockerfile: services/position/Dockerfile
+    container_name: jupiter-position
+    ports:
+      - "9004:9004"
+    environment:
+      JUPITER_POSITION_SERVICE_PORT: "9004"
+      JUPITER_DATABASE_URL: "postgres://jupiter:jupiter_dev@postgres:5432/jupiter?sslmode=disable"
+      JUPITER_NATS_URL: "nats://nats:4222"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  risk-engine:
+    build:
+      context: .
+      dockerfile: services/risk-engine/Dockerfile
+    container_name: jupiter-risk-engine
+    ports:
+      - "9005:9005"
+    environment:
+      JUPITER_RISK_ENGINE_PORT: "9005"
+      JUPITER_NATS_URL: "nats://nats:4222"
+      JUPITER_REDIS_URL: "redis://redis:6379"
+      JUPITER_DATABASE_URL: "postgres://jupiter:jupiter_dev@postgres:5432/jupiter?sslmode=disable"
+    depends_on:
+      nats:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  chat-pricing:
+    build:
+      context: .
+      dockerfile: services/chat-pricing/Dockerfile
+    container_name: jupiter-chat-pricing
+    ports:
+      - "9006:9006"
+    environment:
+      JUPITER_CHAT_PRICING_PORT: "9006"
+      JUPITER_REDIS_URL: "redis://redis:6379"
+      JUPITER_ANTHROPIC_API_KEY: "${JUPITER_ANTHROPIC_API_KEY:-}"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  recon:
+    build:
+      context: .
+      dockerfile: services/recon/Dockerfile
+    container_name: jupiter-recon
+    ports:
+      - "9007:9007"
+    environment:
+      JUPITER_RECON_PORT: "9007"
+      JUPITER_DATABASE_URL: "postgres://jupiter:jupiter_dev@postgres:5432/jupiter?sslmode=disable"
+      JUPITER_NATS_URL: "nats://nats:4222"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      nats:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    container_name: jupiter-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+
+  # --- Monitoring ---
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: jupiter-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./deploy/monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: jupiter-grafana
+    ports:
+      - "3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - ./deploy/monitoring/grafana/dashboards:/var/lib/grafana/dashboards
+      - grafana_data:/var/lib/grafana
+
+volumes:
+  postgres_data:
+  redis_data:
+  nats_data:
+  prometheus_data:
+  grafana_data:

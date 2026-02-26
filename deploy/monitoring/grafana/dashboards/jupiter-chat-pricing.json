@@ -1,0 +1,35 @@
+{
+  "uid": "jupiter-chat-pricing",
+  "title": "Jupiter - Chat Pricing",
+  "tags": ["jupiter", "chat"],
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {"from": "now-1h", "to": "now"},
+  "panels": [
+    {
+      "id": 1, "title": "Chat Pricing Requests/sec", "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+      "targets": [{"expr": "sum(rate(jupiter_chat_pricing_requests_total[5m])) by (status)", "legendFormat": "{{status}}"}]
+    },
+    {
+      "id": 2, "title": "Claude API Latency", "type": "timeseries",
+      "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+      "targets": [
+        {"expr": "histogram_quantile(0.50, rate(jupiter_chat_claude_api_duration_seconds_bucket[5m]))", "legendFormat": "p50"},
+        {"expr": "histogram_quantile(0.95, rate(jupiter_chat_claude_api_duration_seconds_bucket[5m]))", "legendFormat": "p95"},
+        {"expr": "histogram_quantile(0.99, rate(jupiter_chat_claude_api_duration_seconds_bucket[5m]))", "legendFormat": "p99"}
+      ]
+    },
+    {
+      "id": 3, "title": "Active Sessions", "type": "stat",
+      "gridPos": {"h": 4, "w": 6, "x": 0, "y": 8},
+      "targets": [{"expr": "jupiter_chat_active_sessions"}]
+    },
+    {
+      "id": 4, "title": "Spot Lookups by Source", "type": "timeseries",
+      "gridPos": {"h": 4, "w": 6, "x": 6, "y": 8},
+      "targets": [{"expr": "sum(rate(jupiter_chat_spot_lookups_total[5m])) by (source)", "legendFormat": "{{source}}"}]
+    }
+  ],
+  "templating": {"list": [{"name": "DS_PROMETHEUS", "type": "datasource", "query": "prometheus"}]}
+}

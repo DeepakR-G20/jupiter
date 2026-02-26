@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: risk-engine
+  labels:
+    app: risk-engine
+    component: compute
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: risk-engine
+  template:
+    metadata:
+      labels:
+        app: risk-engine
+        component: compute
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9005"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: risk-engine
+          image: jupiter/risk-engineatest
+          ports:
+            - containerPort: 9005
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9005
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9005
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

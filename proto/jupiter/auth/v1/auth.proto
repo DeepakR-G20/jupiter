@@ -1,0 +1,89 @@
+syntax = "proto3";
+package jupiter.auth.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/auth/v1;authv1";
+
+import "google/protobuf/timestamp.proto";
+import "jupiter/common/v1/enums.proto";
+
+service AuthService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+  rpc ValidateToken(ValidateTokenRequest) returns (ValidateTokenResponse);
+  rpc CreateUser(CreateUserRequest) returns (User);
+  rpc GetUser(GetUserRequest) returns (User);
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+  rpc UpdateUser(UpdateUserRequest) returns (User);
+  rpc DeactivateUser(DeactivateUserRequest) returns (User);
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;
+  User user = 4;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  int64 expires_in = 3;
+}
+
+message ValidateTokenRequest {
+  string token = 1;
+}
+
+message ValidateTokenResponse {
+  bool valid = 1;
+  string user_id = 2;
+  jupiter.common.v1.UserRole role = 3;
+}
+
+message User {
+  string user_id = 1;
+  string username = 2;
+  string email = 3;
+  jupiter.common.v1.UserRole role = 4;
+  bool is_active = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message CreateUserRequest {
+  string username = 1;
+  string email = 2;
+  string password = 3;
+  jupiter.common.v1.UserRole role = 4;
+}
+
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message ListUsersRequest {
+  jupiter.common.v1.UserRole role_filter = 1;
+  bool active_only = 2;
+}
+
+message ListUsersResponse {
+  repeated User users = 1;
+}
+
+message UpdateUserRequest {
+  string user_id = 1;
+  optional string email = 2;
+  optional jupiter.common.v1.UserRole role = 3;
+}
+
+message DeactivateUserRequest {
+  string user_id = 1;
+}

@@ -1,0 +1,124 @@
+syntax = "proto3";
+package jupiter.trade.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/trade/v1;tradev1";
+
+import "google/protobuf/timestamp.proto";
+import "jupiter/common/v1/enums.proto";
+import "jupiter/common/v1/types.proto";
+
+service TradeService {
+  rpc CreateTrade(CreateTradeRequest) returns (Trade);
+  rpc GetTrade(GetTradeRequest) returns (Trade);
+  rpc ListTrades(ListTradesRequest) returns (ListTradesResponse);
+  rpc AmendTrade(AmendTradeRequest) returns (Trade);
+  rpc CancelTrade(CancelTradeRequest) returns (Trade);
+  rpc GetTradeEvents(GetTradeEventsRequest) returns (GetTradeEventsResponse);
+  rpc BulkCreateTrades(BulkCreateTradesRequest) returns (BulkCreateTradesResponse);
+}
+
+message Trade {
+  string trade_id = 1;
+  string external_trade_id = 2;
+  string book_id = 3;
+  string instrument_id = 4;
+  string instrument_symbol = 5;
+
+  jupiter.common.v1.TradeStatus trade_status = 6;
+  jupiter.common.v1.Direction direction = 7;
+  double quantity = 8;
+  double price = 9;
+  double notional = 10;
+
+  google.protobuf.Timestamp trade_date = 11;
+  google.protobuf.Timestamp settlement_date = 12;
+
+  string counterparty = 13;
+  string venue = 14;
+  double commission = 15;
+  double fees = 16;
+
+  string trader_id = 17;
+  string strategy_tag = 18;
+  string notes = 19;
+  int32 version = 20;
+
+  google.protobuf.Timestamp created_at = 21;
+  google.protobuf.Timestamp updated_at = 22;
+}
+
+message CreateTradeRequest {
+  string book_id = 1;
+  string instrument_id = 2;
+  jupiter.common.v1.Direction direction = 3;
+  double quantity = 4;
+  double price = 5;
+  string counterparty = 6;
+  string venue = 7;
+  string strategy_tag = 8;
+  string notes = 9;
+  string external_trade_id = 10;
+  google.protobuf.Timestamp settlement_date = 11;
+}
+
+message AmendTradeRequest {
+  string trade_id = 1;
+  optional double quantity = 2;
+  optional double price = 3;
+  optional string strategy_tag = 4;
+  optional string notes = 5;
+  string reason = 6;
+}
+
+message CancelTradeRequest {
+  string trade_id = 1;
+  string reason = 2;
+}
+
+message GetTradeRequest {
+  string trade_id = 1;
+}
+
+message ListTradesRequest {
+  string book_id = 1;
+  jupiter.common.v1.TradeStatus status_filter = 2;
+  google.protobuf.Timestamp from_date = 3;
+  google.protobuf.Timestamp to_date = 4;
+  string instrument_id = 5;
+  string trader_id = 6;
+  jupiter.common.v1.PaginationRequest pagination = 7;
+}
+
+message ListTradesResponse {
+  repeated Trade trades = 1;
+  jupiter.common.v1.PaginationResponse pagination = 2;
+}
+
+message TradeEvent {
+  string event_id = 1;
+  string trade_id = 2;
+  string event_type = 3;
+  int32 event_version = 4;
+  string payload_json = 5;
+  string diff_json = 6;
+  string actor_id = 7;
+  string reason = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message GetTradeEventsRequest {
+  string trade_id = 1;
+}
+
+message GetTradeEventsResponse {
+  repeated TradeEvent events = 1;
+}
+
+message BulkCreateTradesRequest {
+  repeated CreateTradeRequest trades = 1;
+}
+
+message BulkCreateTradesResponse {
+  repeated Trade trades = 1;
+  repeated string errors = 2;
+}

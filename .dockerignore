@@ -1,0 +1,10 @@
+node_modules/
+*.pyc
+__pycache__/
+.git/
+.env
+*.egg-info/
+dist/
+.vite/
+.claude/
+tests/load/

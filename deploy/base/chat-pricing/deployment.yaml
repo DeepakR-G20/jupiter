@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chat-pricing
+  labels:
+    app: chat-pricing
+    component: compute
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: chat-pricing
+  template:
+    metadata:
+      labels:
+        app: chat-pricing
+        component: compute
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9006"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: chat-pricing
+          image: jupiter/chat-pricingatest
+          ports:
+            - containerPort: 9006
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9006
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9006
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

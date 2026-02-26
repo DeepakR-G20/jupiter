@@ -1,0 +1,10 @@
+go 1.25.0
+
+use (
+	./services/gateway
+	./services/trade
+	./services/auth
+	./services/position
+	./services/marketdata
+	./services/recon
+)

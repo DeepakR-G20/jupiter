@@ -1,0 +1,148 @@
+version: 2
+
+updates:
+  # ─── GitHub Actions ───────────────────────────────────────────
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "ci"
+    labels:
+      - dependencies
+      - ci
+
+  # ─── Go modules (workspace root) ─────────────────────────────
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(go)"
+    labels:
+      - dependencies
+      - go
+    groups:
+      go-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  # ─── Go modules (individual services) ────────────────────────
+  - package-ecosystem: gomod
+    directory: /services/gateway
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(gateway)"
+    labels:
+      - dependencies
+      - go
+
+  - package-ecosystem: gomod
+    directory: /services/trade
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(trade)"
+    labels:
+      - dependencies
+      - go
+
+  - package-ecosystem: gomod
+    directory: /services/auth
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(auth)"
+    labels:
+      - dependencies
+      - go
+
+  - package-ecosystem: gomod
+    directory: /services/marketdata
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(marketdata)"
+    labels:
+      - dependencies
+      - go
+
+  - package-ecosystem: gomod
+    directory: /services/position
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(position)"
+    labels:
+      - dependencies
+      - go
+
+  - package-ecosystem: gomod
+    directory: /services/recon
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(recon)"
+    labels:
+      - dependencies
+      - go
+
+  # ─── Python (pip) ─────────────────────────────────────────────
+  - package-ecosystem: pip
+    directory: /services/risk-engine
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(risk-engine)"
+    labels:
+      - dependencies
+      - python
+    groups:
+      python-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: pip
+    directory: /services/chat-pricing
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(chat-pricing)"
+    labels:
+      - dependencies
+      - python
+    groups:
+      python-minor-patch:
+        update-types:
+          - minor
+          - patch
+
+  # ─── npm (frontend) ──────────────────────────────────────────
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "deps(frontend)"
+    labels:
+      - dependencies
+      - javascript
+    groups:
+      npm-minor-patch:
+        update-types:
+          - minor
+          - patch

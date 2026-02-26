@@ -1,0 +1,75 @@
+syntax = "proto3";
+package jupiter.marketdata.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/marketdata/v1;marketdatav1";
+
+import "google/protobuf/timestamp.proto";
+
+service MarketDataService {
+  rpc GetSnapshot(GetSnapshotRequest) returns (MarketTick);
+  rpc GetSnapshots(GetSnapshotsRequest) returns (GetSnapshotsResponse);
+  rpc GetHistory(GetHistoryRequest) returns (GetHistoryResponse);
+  rpc ListExchanges(ListExchangesRequest) returns (ListExchangesResponse);
+  rpc SubscribeTicks(SubscribeTicksRequest) returns (stream MarketTick);
+}
+
+message MarketTick {
+  string instrument_id = 1;
+  string symbol = 2;
+  string exchange = 3;
+  google.protobuf.Timestamp timestamp = 4;
+
+  double bid_price = 5;
+  double ask_price = 6;
+  double last_price = 7;
+  double mark_price = 8;
+  double index_price = 9;
+
+  double bid_size = 10;
+  double ask_size = 11;
+  double last_size = 12;
+
+  double volume_24h = 13;
+  double open_interest = 14;
+  double implied_vol = 15;
+}
+
+message GetSnapshotRequest {
+  string symbol = 1;
+}
+
+message GetSnapshotsRequest {
+  repeated string symbols = 1;
+}
+
+message GetSnapshotsResponse {
+  repeated MarketTick ticks = 1;
+}
+
+message GetHistoryRequest {
+  string symbol = 1;
+  google.protobuf.Timestamp from = 2;
+  google.protobuf.Timestamp to = 3;
+  string interval = 4;
+}
+
+message GetHistoryResponse {
+  repeated MarketTick ticks = 1;
+}
+
+message ListExchangesRequest {}
+
+message ListExchangesResponse {
+  repeated ExchangeInfo exchanges = 1;
+}
+
+message ExchangeInfo {
+  string name = 1;
+  string status = 2;
+  int32 instruments_count = 3;
+  google.protobuf.Timestamp connected_since = 4;
+}
+
+message SubscribeTicksRequest {
+  repeated string symbols = 1;
+}

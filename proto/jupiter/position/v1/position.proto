@@ -1,0 +1,60 @@
+syntax = "proto3";
+package jupiter.position.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/position/v1;positionv1";
+
+import "google/protobuf/timestamp.proto";
+
+service PositionService {
+  rpc GetPositions(GetPositionsRequest) returns (GetPositionsResponse);
+  rpc GetPositionsByBook(GetPositionsByBookRequest) returns (GetPositionsResponse);
+  rpc GetPositionSummary(GetPositionSummaryRequest) returns (PositionSummaryResponse);
+}
+
+message Position {
+  string position_id = 1;
+  string book_id = 2;
+  string instrument_id = 3;
+  string instrument_symbol = 4;
+  string underlying = 5;
+  string asset_class = 6;
+
+  double net_quantity = 7;
+  double avg_entry_price = 8;
+  double realized_pnl = 9;
+  double unrealized_pnl = 10;
+  double mark_price = 11;
+
+  google.protobuf.Timestamp updated_at = 12;
+}
+
+message GetPositionsRequest {
+  string book_id = 1;
+  string instrument_id = 2;
+  string underlying = 3;
+}
+
+message GetPositionsByBookRequest {
+  string book_id = 1;
+}
+
+message GetPositionsResponse {
+  repeated Position positions = 1;
+}
+
+message GetPositionSummaryRequest {
+  string book_id = 1;
+}
+
+message PositionSummaryResponse {
+  double total_unrealized_pnl = 1;
+  double total_realized_pnl = 2;
+  int32 total_positions = 3;
+  repeated PositionByAssetClass by_asset_class = 4;
+}
+
+message PositionByAssetClass {
+  string asset_class = 1;
+  int32 count = 2;
+  double net_exposure = 3;
+}

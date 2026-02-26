@@ -1,0 +1,71 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels:
+    app: gateway
+    component: api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+        component: api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: gateway
+          image: jupiter/gatewayatest
+          ports:
+            - containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          env:
+            - name: GATEWAY_PORT
+              value: "8080"
+            - name: AUTH_SERVICE_ADDR
+              value: "auth:9002"
+            - name: TRADE_SERVICE_ADDR
+              value: "trade:9001"
+            - name: NATS_URL
+              value: "nats://nats:4222"
+            - name: RISK_ENGINE_URL
+              value: "http://risk-engine:9005"
+            - name: CHAT_PRICING_URL
+              value: "http://chat-pricing:9006"
+            - name: RECON_SERVICE_URL
+              value: "http://recon:9007"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: jupiter-secrets
+                  key: database-url
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: jupiter-secrets
+                  key: jwt-secret

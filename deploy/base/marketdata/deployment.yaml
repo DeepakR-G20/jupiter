@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: marketdata
+  labels:
+    app: marketdata
+    component: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: marketdata
+  template:
+    metadata:
+      labels:
+        app: marketdata
+        component: backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9003"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: marketdata
+          image: jupiter/marketdataatest
+          ports:
+            - containerPort: 9003
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9003
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9003
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

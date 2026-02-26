@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: recon
+  labels:
+    app: recon
+    component: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: recon
+  template:
+    metadata:
+      labels:
+        app: recon
+        component: backend
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "9007"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: recon
+          image: jupiter/reconatest
+          ports:
+            - containerPort: 9007
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 9007
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 9007
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi

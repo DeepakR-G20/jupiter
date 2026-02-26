@@ -1,0 +1,82 @@
+syntax = "proto3";
+package jupiter.recon.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/recon/v1;reconv1";
+
+import "google/protobuf/timestamp.proto";
+
+service ReconService {
+  rpc RunRecon(RunReconRequest) returns (RunReconResponse);
+  rpc GetBreaks(GetBreaksRequest) returns (GetBreaksResponse);
+  rpc GetBreak(GetBreakRequest) returns (Break);
+  rpc ResolveBreak(ResolveBreakRequest) returns (Break);
+  rpc GetReconStatus(GetReconStatusRequest) returns (ReconStatus);
+}
+
+message RunReconRequest {
+  string exchange = 1;
+}
+
+message RunReconResponse {
+  string run_id = 1;
+  int32 breaks_found = 2;
+  int32 positions_matched = 3;
+  google.protobuf.Timestamp completed_at = 4;
+}
+
+message Break {
+  string break_id = 1;
+  string run_id = 2;
+  string exchange = 3;
+  string instrument_symbol = 4;
+  string break_type = 5;
+
+  double internal_quantity = 6;
+  double external_quantity = 7;
+  double quantity_diff = 8;
+
+  double internal_price = 9;
+  double external_price = 10;
+
+  string status = 11;
+  string resolution = 12;
+  string resolved_by = 13;
+
+  google.protobuf.Timestamp detected_at = 14;
+  google.protobuf.Timestamp resolved_at = 15;
+}
+
+message GetBreaksRequest {
+  string status = 1;
+  string exchange = 2;
+}
+
+message GetBreaksResponse {
+  repeated Break breaks = 1;
+}
+
+message GetBreakRequest {
+  string break_id = 1;
+}
+
+message ResolveBreakRequest {
+  string break_id = 1;
+  string resolution = 2;
+}
+
+message GetReconStatusRequest {}
+
+message ReconStatus {
+  google.protobuf.Timestamp last_run = 1;
+  int32 open_breaks = 2;
+  int32 resolved_today = 3;
+  repeated ExchangeReconStatus exchanges = 4;
+}
+
+message ExchangeReconStatus {
+  string exchange = 1;
+  google.protobuf.Timestamp last_recon = 2;
+  int32 positions_matched = 3;
+  int32 open_breaks = 4;
+  string status = 5;
+}

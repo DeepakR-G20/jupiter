@@ -1,0 +1,26 @@
+syntax = "proto3";
+package jupiter.common.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/common/v1;commonv1";
+
+import "google/protobuf/timestamp.proto";
+
+message PaginationRequest {
+  int32 page_size = 1;
+  string page_token = 2;
+}
+
+message PaginationResponse {
+  string next_page_token = 1;
+  int32 total_count = 2;
+}
+
+message Money {
+  double amount = 1;
+  string currency = 2;
+}
+
+message DateRange {
+  google.protobuf.Timestamp from = 1;
+  google.protobuf.Timestamp to = 2;
+}

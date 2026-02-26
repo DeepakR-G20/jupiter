@@ -1,0 +1,136 @@
+syntax = "proto3";
+package jupiter.risk.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/risk/v1;riskv1";
+
+import "google/protobuf/timestamp.proto";
+
+service RiskService {
+  rpc GetGreeks(GetGreeksRequest) returns (GetGreeksResponse);
+  rpc GetPnL(GetPnLRequest) returns (GetPnLResponse);
+  rpc GetVaR(GetVaRRequest) returns (GetVaRResponse);
+  rpc PriceInstrument(PriceInstrumentRequest) returns (PriceInstrumentResponse);
+  rpc RunStressTest(StressTestRequest) returns (StressTestResponse);
+  rpc ListModels(ListModelsRequest) returns (ListModelsResponse);
+  rpc ReloadModels(ReloadModelsRequest) returns (ReloadModelsResponse);
+}
+
+message Greeks {
+  string instrument_id = 1;
+  string instrument_symbol = 2;
+  double position_qty = 3;
+  double delta = 4;
+  double gamma = 5;
+  double vega = 6;
+  double theta = 7;
+  double rho = 8;
+  double price = 9;
+  string model_used = 10;
+}
+
+message GetGreeksRequest {
+  string book_id = 1;
+}
+
+message GetGreeksResponse {
+  repeated Greeks positions = 1;
+  Greeks aggregate = 2;
+  google.protobuf.Timestamp computed_at = 3;
+}
+
+message PnL {
+  string book_id = 1;
+  double unrealized_pnl = 2;
+  double realized_pnl = 3;
+  double total_pnl = 4;
+  double daily_pnl = 5;
+}
+
+message GetPnLRequest {
+  string book_id = 1;
+}
+
+message GetPnLResponse {
+  PnL pnl = 1;
+  google.protobuf.Timestamp computed_at = 2;
+}
+
+message VaR {
+  double var_95 = 1;
+  double var_99 = 2;
+  string method = 3;
+  int32 horizon_days = 4;
+}
+
+message GetVaRRequest {
+  string book_id = 1;
+  string method = 2;
+  int32 horizon_days = 3;
+}
+
+message GetVaRResponse {
+  VaR var = 1;
+  google.protobuf.Timestamp computed_at = 2;
+}
+
+message PriceInstrumentRequest {
+  string instrument_type = 1;
+  string option_type = 2;
+  double spot = 3;
+  double strike = 4;
+  double time_to_expiry = 5;
+  double risk_free_rate = 6;
+  double dividend_yield = 7;
+  double volatility = 8;
+  double notional = 9;
+  string model_name = 10;
+}
+
+message PriceInstrumentResponse {
+  double price = 1;
+  double delta = 2;
+  double gamma = 3;
+  double vega = 4;
+  double theta = 5;
+  double rho = 6;
+  string model_used = 7;
+  google.protobuf.Timestamp priced_at = 8;
+}
+
+message StressTestRequest {
+  string book_id = 1;
+  repeated double spot_shocks = 2;
+  repeated double vol_shocks = 3;
+}
+
+message StressTestResponse {
+  repeated StressScenario scenarios = 1;
+}
+
+message StressScenario {
+  double spot_shock = 1;
+  double vol_shock = 2;
+  double portfolio_pnl = 3;
+}
+
+message ListModelsRequest {}
+
+message ListModelsResponse {
+  repeated ModelInfo models = 1;
+}
+
+message ModelInfo {
+  string name = 1;
+  string version = 2;
+  string display_name = 3;
+  string author = 4;
+  string description = 5;
+  repeated string supported_instrument_types = 6;
+  repeated string supported_asset_classes = 7;
+}
+
+message ReloadModelsRequest {}
+
+message ReloadModelsResponse {
+  int32 models_loaded = 1;
+}

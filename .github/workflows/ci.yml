@@ -1,0 +1,365 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  GO_VERSION: "1.25"
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "20"
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/${{ github.repository }}
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  # ─── Go Linting ──────────────────────────────────────────────────
+  lint-go:
+    name: Lint Go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: golangci-lint
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: latest
+          working-directory: .
+          args: --timeout=5m ./services/...
+
+  # ─── Python Linting ──────────────────────────────────────────────
+  lint-python:
+    name: Lint Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install ruff
+        run: pip install ruff
+
+      - name: Ruff check - risk-engine
+        run: ruff check .
+        working-directory: services/risk-engine
+
+      - name: Ruff format check - risk-engine
+        run: ruff format --check .
+        working-directory: services/risk-engine
+
+      - name: Ruff check - chat-pricing
+        run: ruff check .
+        working-directory: services/chat-pricing
+
+      - name: Ruff format check - chat-pricing
+        run: ruff format --check .
+        working-directory: services/chat-pricing
+
+  # ─── Frontend Linting ────────────────────────────────────────────
+  lint-frontend:
+    name: Lint Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: ESLint
+        run: npx eslint src/
+        working-directory: frontend
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+        working-directory: frontend
+
+  # ─── Go Tests ────────────────────────────────────────────────────
+  test-go:
+    name: Test Go
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: jupiter
+          POSTGRES_PASSWORD: jupiter_dev
+          POSTGRES_DB: jupiter
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U jupiter"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      nats:
+        image: nats:2-alpine
+        ports:
+          - 4222:4222
+        options: >-
+          --health-cmd "wget --spider -q http://localhost:8222/healthz || true"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgres://jupiter:jupiter_dev@localhost:5432/jupiter?sslmode=disable
+      JUPITER_DATABASE_URL: postgres://jupiter:jupiter_dev@localhost:5432/jupiter?sslmode=disable
+      JUPITER_NATS_URL: nats://localhost:4222
+      JUPITER_REDIS_URL: redis://localhost:6379
+      JUPITER_JWT_SECRET: test-jwt-secret
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Run database migrations
+        run: |
+          for f in $(ls migrations/*.up.sql | sort); do
+            echo "Running $f..."
+            PGPASSWORD=jupiter_dev psql -h localhost -U jupiter -d jupiter -f "$f"
+          done
+
+      - name: Run Go tests
+        run: go test ./services/... -race -coverprofile=coverage.out -covermode=atomic
+
+      - name: Upload Go coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: go-coverage
+          path: coverage.out
+
+  # ─── Python Tests ────────────────────────────────────────────────
+  test-python:
+    name: Test Python
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install and test risk-engine
+        working-directory: services/risk-engine
+        run: |
+          pip install -e ".[dev]"
+          pytest --cov=src --cov-report=xml:coverage-risk-engine.xml -v
+
+      - name: Install and test chat-pricing
+        working-directory: services/chat-pricing
+        run: |
+          pip install -e ".[dev]"
+          pytest --cov=src --cov-report=xml:coverage-chat-pricing.xml -v
+
+      - name: Upload Python coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-coverage
+          path: |
+            services/risk-engine/coverage-risk-engine.xml
+            services/chat-pricing/coverage-chat-pricing.xml
+
+  # ─── Frontend Tests ──────────────────────────────────────────────
+  test-frontend:
+    name: Test Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Run tests
+        run: npm test -- --coverage
+        working-directory: frontend
+
+      - name: Upload frontend coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-coverage
+          path: frontend/coverage/
+
+  # ─── Build Go Binaries ──────────────────────────────────────────
+  build-go:
+    name: Build Go
+    runs-on: ubuntu-latest
+    needs: [lint-go, test-go]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - name: Build gateway
+        run: go build -o bin/gateway ./services/gateway/cmd/gateway/
+
+      - name: Build trade
+        run: go build -o bin/trade ./services/trade/cmd/trade/
+
+      - name: Build auth
+        run: go build -o bin/auth ./services/auth/cmd/auth/
+
+      - name: Build marketdata
+        run: go build -o bin/marketdata ./services/marketdata/cmd/marketdata/
+
+      - name: Build position
+        run: go build -o bin/position ./services/position/cmd/position/
+
+      - name: Build recon
+        run: go build -o bin/recon ./services/recon/cmd/recon/
+
+      - name: Verify binaries exist
+        run: ls -la bin/
+
+  # ─── Build Docker Images ─────────────────────────────────────────
+  build-docker:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    needs: [lint-go, lint-python, lint-frontend, test-go, test-python, test-frontend]
+    strategy:
+      matrix:
+        service:
+          - gateway
+          - trade
+          - auth
+          - marketdata
+          - position
+          - recon
+          - risk-engine
+          - chat-pricing
+          - frontend
+        include:
+          - service: gateway
+            dockerfile: services/gateway/Dockerfile
+          - service: trade
+            dockerfile: services/trade/Dockerfile
+          - service: auth
+            dockerfile: services/auth/Dockerfile
+          - service: marketdata
+            dockerfile: services/marketdata/Dockerfile
+          - service: position
+            dockerfile: services/position/Dockerfile
+          - service: recon
+            dockerfile: services/recon/Dockerfile
+          - service: risk-engine
+            dockerfile: services/risk-engine/Dockerfile
+          - service: chat-pricing
+            dockerfile: services/chat-pricing/Dockerfile
+          - service: frontend
+            dockerfile: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}/${{ matrix.service }}
+          tags: |
+            type=sha,prefix=sha-
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # ─── Security Scanning ──────────────────────────────────────────
+  security-scan:
+    name: Security Scan
+    runs-on: ubuntu-latest
+    needs: [build-docker]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@latest
+
+      - name: Run govulncheck
+        run: govulncheck ./services/...
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Audit risk-engine
+        working-directory: services/risk-engine
+        run: |
+          pip install -e .
+          pip-audit
+
+      - name: Audit chat-pricing
+        working-directory: services/chat-pricing
+        run: |
+          pip install -e .
+          pip-audit
+
+      - name: Install Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: .
+          format: table
+          exit-code: 1
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true

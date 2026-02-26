@@ -1,0 +1,58 @@
+# Binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Go
+vendor/
+*.test
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+venv/
+.venv/
+*.egg
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env.local
+frontend/.env.*.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Proto generated code (optional — uncomment to track)
+# proto/gen/
+
+# Docker
+*.log
+
+# Redis dump
+dump.rdb
+
+# Coverage
+coverage/
+*.out
+htmlcov/
+.coverage
+
+# OS
+Thumbs.db

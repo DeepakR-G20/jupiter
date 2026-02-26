@@ -1,0 +1,61 @@
+syntax = "proto3";
+package jupiter.chat.v1;
+
+option go_package = "github.com/jupiter-trading/jupiter/proto/gen/go/jupiter/chat/v1;chatv1";
+
+import "google/protobuf/timestamp.proto";
+
+service ChatPricingService {
+  rpc ParseAndPrice(ChatPricingRequest) returns (ChatPricingResponse);
+  rpc ParseOnly(ChatParseRequest) returns (ChatParseResponse);
+}
+
+message ChatPricingRequest {
+  string user_input = 1;
+  string session_id = 2;
+  string user_id = 3;
+}
+
+message ChatPricingResponse {
+  bool success = 1;
+  string display_message = 2;
+  ParsedTrade parsed_trade = 3;
+  PricingResult pricing_result = 4;
+  string error_message = 5;
+}
+
+message ParsedTrade {
+  string underlying = 1;
+  string instrument_type = 2;
+  string option_type = 3;
+  double strike = 4;
+  string expiry_tenor = 5;
+  string expiry_date = 6;
+  double notional = 7;
+  string notional_ccy = 8;
+  string direction = 9;
+  string exchange = 10;
+}
+
+message PricingResult {
+  double price = 1;
+  double delta = 2;
+  double gamma = 3;
+  double vega = 4;
+  double theta = 5;
+  double rho = 6;
+  double implied_vol = 7;
+  double spot_ref = 8;
+  string pricing_model = 9;
+  google.protobuf.Timestamp priced_at = 10;
+}
+
+message ChatParseRequest {
+  string user_input = 1;
+}
+
+message ChatParseResponse {
+  bool success = 1;
+  ParsedTrade parsed_trade = 2;
+  string error_message = 3;
+}

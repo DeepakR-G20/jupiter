@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: chat-pricing
+  labels:
+    app: chat-pricing
+spec:
+  selector:
+    app: chat-pricing
+  ports:
+    - port: 9006
+      targetPort: 9006
+      protocol: TCP
