@@ -33,7 +33,7 @@ jobs:
     name: "k6 - ${{ inputs.test_type }}"
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Install k6
         run: |
