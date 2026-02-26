@@ -151,7 +151,7 @@ jobs:
         run: go test ./services/... -race -coverprofile=coverage.out -covermode=atomic
 
       - name: Upload Go coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: go-coverage
           path: coverage.out
@@ -180,7 +180,7 @@ jobs:
           pytest --cov=src --cov-report=xml:coverage-chat-pricing.xml -v
 
       - name: Upload Python coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: python-coverage
           path: |
@@ -209,7 +209,7 @@ jobs:
         working-directory: frontend
 
       - name: Upload frontend coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-coverage
           path: frontend/coverage/
